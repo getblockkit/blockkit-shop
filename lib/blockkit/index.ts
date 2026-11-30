@@ -8,7 +8,16 @@ import {
 	PRODUCTS_QUERY,
 	TRANSACTION_QUERY,
 } from './queries'
-import type { Cart, CartItem, Collection, Menu, PriceInterval, Product } from './types'
+import type {
+	Cart,
+	CartItem,
+	Collection,
+	Menu,
+	PriceInterval,
+	Product,
+	ProductType,
+	ProductVariant,
+} from './types'
 
 /**
  * The storefront's side of the BlockKit headless API. It runs on the server only: it signs in
@@ -225,17 +234,23 @@ async function fetchAll<T, K extends string>(query: string, field: K): Promise<T
 
 type ApiProduct = {
 	id: string
+	type: ProductType
 	label: string
 	description: string
 	createdAt: string
 	thumbnails: { url: string }[]
 	collections: { id: string }[]
-	prices: {
+	variants: {
 		id: string
-		currency: string
-		amount: number
-		interval: PriceInterval | null
-		intervalCount: number | null
+		label: string
+		thumbnails: { url: string }[]
+		prices: {
+			id: string
+			currency: string
+			amount: number
+			interval: PriceInterval | null
+			intervalCount: number | null
+		}[]
 	}[]
 }
 
@@ -270,16 +285,39 @@ function assignHandles<T extends { label: string }>(items: T[]): (T & { handle: 
 	})
 }
 
-/** A product as the store shows it, or null when it has no price in the store's currency. */
+/** A product as the store shows it, or null when no variant has a price in the store's currency. */
 function reshapeProduct(
 	product: ApiProduct & { handle: string },
 	currency: string,
 ): Product | null {
-	const price = product.prices.find((candidate) => {
-		return candidate.currency === currency
-	})
+	const variants: ProductVariant[] = []
 
-	if (!price) {
+	for (const variant of product.variants) {
+		const price = variant.prices.find((candidate) => {
+			return candidate.currency === currency
+		})
+
+		if (price) {
+			variants.push({
+				id: variant.id,
+				title: variant.label,
+				images: variant.thumbnails.map((thumbnail) => {
+					return { url: thumbnail.url, altText: `${product.label} ${variant.label}` }
+				}),
+				price: {
+					id: price.id,
+					amount: price.amount,
+					currencyCode: price.currency,
+					interval: price.interval,
+					intervalCount: price.intervalCount,
+				},
+			})
+		}
+	}
+
+	const [firstVariant] = variants
+
+	if (!firstVariant) {
 		return null
 	}
 
@@ -290,17 +328,13 @@ function reshapeProduct(
 	return {
 		id: product.id,
 		handle: product.handle,
+		type: product.type,
 		title: product.label,
 		description: product.description,
-		featuredImage: images[0] ?? null,
+		featuredImage: images[0] ?? firstVariant.images[0] ?? null,
 		images,
-		price: {
-			id: price.id,
-			amount: price.amount,
-			currencyCode: price.currency,
-			interval: price.interval,
-			intervalCount: price.intervalCount,
-		},
+		price: firstVariant.price,
+		variants,
 		collectionIds: product.collections.map((collection) => {
 			return collection.id
 		}),
@@ -503,6 +537,24 @@ function isCartCookieLine(value: unknown): value is CartCookieLine {
 	)
 }
 
+/** The product and variant a price belongs to, if the catalog still sells it. */
+export function findVariantByPriceId(
+	products: Product[],
+	priceId: string,
+): { product: Product; variant: ProductVariant } | undefined {
+	for (const product of products) {
+		const variant = product.variants.find((candidate) => {
+			return candidate.price.id === priceId
+		})
+
+		if (variant) {
+			return { product, variant }
+		}
+	}
+
+	return undefined
+}
+
 /** The cart from the `cart` cookie, with its products. Lines whose price left the catalog are dropped. */
 export async function getCart(): Promise<Cart> {
 	const { currency } = blockkitConfig()
@@ -510,21 +562,23 @@ export async function getCart(): Promise<Cart> {
 	const items: CartItem[] = []
 
 	for (const line of lines) {
-		const product = products.find((candidate) => {
-			return candidate.price.id === line.priceId
-		})
+		const match = findVariantByPriceId(products, line.priceId)
 
-		if (product) {
+		if (match) {
+			const { product, variant } = match
+
 			items.push({
 				priceId: line.priceId,
 				quantity: line.quantity,
-				cost: { amount: product.price.amount * line.quantity, currencyCode: currency },
+				productType: product.type,
+				variantTitle: product.variants.length > 1 ? variant.title : null,
+				cost: { amount: variant.price.amount * line.quantity, currencyCode: currency },
 				product: {
 					id: product.id,
 					handle: product.handle,
 					title: product.title,
-					featuredImage: product.featuredImage,
-					price: product.price,
+					featuredImage: variant.images[0] ?? product.featuredImage,
+					price: variant.price,
 				},
 			})
 		}

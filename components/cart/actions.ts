@@ -4,9 +4,11 @@ import { cookies, headers } from 'next/headers'
 import {
 	type CartCookieLine,
 	createCheckoutSession,
+	findVariantByPriceId,
 	getProducts,
 	readCartCookie,
 } from '@/lib/blockkit'
+import { isSingleVariantType } from '@/lib/blockkit/product-type'
 import { CART_COOKIE, CHECKOUT_SESSION_COOKIE, MAX_LINE_QUANTITY } from '@/lib/constants'
 import { baseUrl } from '@/lib/utils'
 
@@ -28,8 +30,10 @@ async function sellablePriceIds(): Promise<Set<string>> {
 	const products = await getProducts()
 
 	return new Set(
-		products.map((product) => {
-			return product.price.id
+		products.flatMap((product) => {
+			return product.variants.map((variant) => {
+				return variant.price.id
+			})
 		}),
 	)
 }
@@ -56,15 +60,30 @@ export async function addItem(_previousState: unknown, priceId: string | undefin
 			return 'This product is no longer sold'
 		}
 
-		const lines = await readSellableLines()
-		const line = lines.find((candidate) => {
-			return candidate.priceId === priceId
-		})
+		const products = await getProducts()
+		const match = findVariantByPriceId(products, priceId)
+		let lines = await readSellableLines()
 
-		if (line) {
-			line.quantity = Math.min(line.quantity + 1, MAX_LINE_QUANTITY)
-		} else {
+		if (match && isSingleVariantType(match.product.type)) {
+			// A player holds one tier or level of a product: it replaces the product's other variants.
+			const siblingPriceIds = match.product.variants.map((variant) => {
+				return variant.price.id
+			})
+
+			lines = lines.filter((line) => {
+				return !siblingPriceIds.includes(line.priceId)
+			})
 			lines.push({ priceId, quantity: 1 })
+		} else {
+			const line = lines.find((candidate) => {
+				return candidate.priceId === priceId
+			})
+
+			if (line) {
+				line.quantity = Math.min(line.quantity + 1, MAX_LINE_QUANTITY)
+			} else {
+				lines.push({ priceId, quantity: 1 })
+			}
 		}
 
 		await writeCart(lines)
@@ -94,15 +113,15 @@ export async function updateItemQuantity(
 	const { priceId, quantity } = payload
 
 	try {
+		const match = findVariantByPriceId(await getProducts(), priceId)
+		const maxQuantity = match && isSingleVariantType(match.product.type) ? 1 : MAX_LINE_QUANTITY
 		const lines = await readSellableLines()
 		const others = lines.filter((line) => {
 			return line.priceId !== priceId
 		})
 
 		await writeCart(
-			quantity > 0
-				? [...others, { priceId, quantity: Math.min(quantity, MAX_LINE_QUANTITY) }]
-				: others,
+			quantity > 0 ? [...others, { priceId, quantity: Math.min(quantity, maxQuantity) }] : others,
 		)
 	} catch (error) {
 		console.error(error)

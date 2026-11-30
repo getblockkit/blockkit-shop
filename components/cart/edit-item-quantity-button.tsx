@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { useActionState } from 'react'
 import { updateItemQuantity } from '@/components/cart/actions'
 import type { CartItem } from '@/lib/blockkit/types'
+import { isSingleVariantType } from '@/lib/blockkit/product-type'
 import { MAX_LINE_QUANTITY } from '@/lib/constants'
 
 function SubmitButton({ type, disabled }: { type: 'plus' | 'minus'; disabled?: boolean }) {
@@ -50,7 +51,10 @@ export function EditItemQuantityButton({
 				updateItemQuantityAction()
 			}}
 		>
-			<SubmitButton type={type} disabled={type === 'plus' && item.quantity >= MAX_LINE_QUANTITY} />
+			<SubmitButton type={type} disabled={
+					type === 'plus' &&
+					item.quantity >= (isSingleVariantType(item.productType) ? 1 : MAX_LINE_QUANTITY)
+				} />
 			<p aria-live="polite" className="sr-only" role="status">
 				{message}
 			</p>

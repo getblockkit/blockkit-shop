@@ -132,6 +132,11 @@ export default function CartModal() {
 																>
 																	<div className="flex flex-1 flex-col text-base">
 																		<span className="leading-tight">{item.product.title}</span>
+																		{item.variantTitle ? (
+																			<p className="text-sm text-neutral-500 dark:text-neutral-400">
+																				{item.variantTitle}
+																			</p>
+																		) : null}
 																		{item.product.price.interval ? (
 																			<p className="text-sm text-neutral-500 dark:text-neutral-400">
 																				Subscription

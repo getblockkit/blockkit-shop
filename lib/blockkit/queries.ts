@@ -5,6 +5,7 @@ export const PRODUCTS_QUERY = /* GraphQL */ `
 			edges {
 				node {
 					id
+					type
 					label
 					description
 					createdAt
@@ -14,12 +15,19 @@ export const PRODUCTS_QUERY = /* GraphQL */ `
 					collections {
 						id
 					}
-					prices {
+					variants {
 						id
-						currency
-						amount
-						interval
-						intervalCount
+						label
+						thumbnails {
+							url
+						}
+						prices {
+							id
+							currency
+							amount
+							interval
+							intervalCount
+						}
 					}
 				}
 			}

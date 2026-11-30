@@ -31,26 +31,45 @@ export async function generateMetadata(props: {
 	}
 }
 
-export default async function ProductPage(props: { params: Promise<{ handle: string }> }) {
+export default async function ProductPage(props: {
+	params: Promise<{ handle: string }>
+	searchParams: Promise<{ variant?: string }>
+}) {
 	const { handle } = await props.params
+	const { variant: variantId } = await props.searchParams
 	const product = await getProduct(handle)
 
 	if (!product) {
 		return notFound()
 	}
 
+	// An unknown or missing `variant` falls back to the first (lowest) variant.
+	const variant =
+		product.variants.find((candidate) => {
+			return candidate.id === variantId
+		}) ?? product.variants[0]
+
+	if (!variant) {
+		return notFound()
+	}
+
+	const images = variant.images.length ? variant.images : product.images
+
 	const productJsonLd = {
 		'@context': 'https://schema.org',
 		'@type': 'Product',
 		name: product.title,
 		description: product.description,
-		image: product.featuredImage?.url,
-		offers: {
-			'@type': 'Offer',
-			availability: 'https://schema.org/InStock',
-			priceCurrency: product.price.currencyCode,
-			price: toDecimalAmount(product.price.amount, product.price.currencyCode),
-		},
+		image: images[0]?.url,
+		offers: product.variants.map((candidate) => {
+			return {
+				'@type': 'Offer',
+				name: candidate.title,
+				availability: 'https://schema.org/InStock',
+				priceCurrency: candidate.price.currencyCode,
+				price: toDecimalAmount(candidate.price.amount, candidate.price.currencyCode),
+			}
+		}),
 	}
 
 	return (
@@ -71,7 +90,7 @@ export default async function ProductPage(props: { params: Promise<{ handle: str
 							}
 						>
 							<Gallery
-								images={product.images.slice(0, 5).map((image) => {
+								images={images.slice(0, 5).map((image) => {
 									return { src: image.url, altText: image.altText }
 								})}
 							/>
@@ -79,7 +98,7 @@ export default async function ProductPage(props: { params: Promise<{ handle: str
 					</div>
 
 					<div className="basis-full lg:basis-2/6">
-						<ProductDescription product={product} />
+						<ProductDescription product={product} variant={variant} />
 					</div>
 				</div>
 				<RelatedProducts id={product.id} />

@@ -1,14 +1,15 @@
 'use client'
 
 import { createContext, type ReactNode, use, useContext, useMemo, useOptimistic } from 'react'
-import type { Cart, CartItem, Product } from '@/lib/blockkit/types'
+import type { Cart, CartItem, Product, ProductVariant } from '@/lib/blockkit/types'
+import { isSingleVariantType } from '@/lib/blockkit/product-type'
 import { MAX_LINE_QUANTITY } from '@/lib/constants'
 
 type UpdateType = 'plus' | 'minus' | 'delete'
 
 type CartAction =
 	| { type: 'UPDATE_ITEM'; payload: { priceId: string; updateType: UpdateType } }
-	| { type: 'ADD_ITEM'; payload: { product: Product } }
+	| { type: 'ADD_ITEM'; payload: { product: Product; variant: ProductVariant } }
 
 type CartContextType = {
 	cartPromise: Promise<Cart>
@@ -24,7 +25,7 @@ function updateCartItem(item: CartItem, updateType: UpdateType): CartItem | null
 
 	const quantity = Math.min(
 		updateType === 'plus' ? item.quantity + 1 : item.quantity - 1,
-		MAX_LINE_QUANTITY,
+		isSingleVariantType(item.productType) ? 1 : MAX_LINE_QUANTITY,
 	)
 
 	if (quantity === 0) {
@@ -39,19 +40,27 @@ function updateCartItem(item: CartItem, updateType: UpdateType): CartItem | null
 }
 
 /** The product's line with one more unit, or a new line for it. */
-function createOrUpdateCartItem(existingItem: CartItem | undefined, product: Product): CartItem {
-	const quantity = Math.min((existingItem?.quantity ?? 0) + 1, MAX_LINE_QUANTITY)
+function createOrUpdateCartItem(
+	existingItem: CartItem | undefined,
+	product: Product,
+	variant: ProductVariant,
+): CartItem {
+	const quantity = isSingleVariantType(product.type)
+		? 1
+		: Math.min((existingItem?.quantity ?? 0) + 1, MAX_LINE_QUANTITY)
 
 	return {
-		priceId: product.price.id,
+		priceId: variant.price.id,
 		quantity,
-		cost: { amount: product.price.amount * quantity, currencyCode: product.price.currencyCode },
+		productType: product.type,
+		variantTitle: product.variants.length > 1 ? variant.title : null,
+		cost: { amount: variant.price.amount * quantity, currencyCode: variant.price.currencyCode },
 		product: {
 			id: product.id,
 			handle: product.handle,
 			title: product.title,
-			featuredImage: product.featuredImage,
-			price: product.price,
+			featuredImage: variant.images[0] ?? product.featuredImage,
+			price: variant.price,
 		},
 	}
 }
@@ -88,16 +97,22 @@ function cartReducer(state: Cart, action: CartAction): Cart {
 			return withLines(state, lines)
 		}
 		case 'ADD_ITEM': {
-			const { product } = action.payload
+			const { product, variant } = action.payload
 			const existingItem = state.lines.find((item) => {
-				return item.priceId === product.price.id
+				return item.priceId === variant.price.id
 			})
-			const updatedItem = createOrUpdateCartItem(existingItem, product)
-			const lines = existingItem
-				? state.lines.map((item) => {
-						return item.priceId === product.price.id ? updatedItem : item
+			const updatedItem = createOrUpdateCartItem(existingItem, product, variant)
+			// A tier or level replaces the product's other variants in the cart.
+			const others = isSingleVariantType(product.type)
+				? state.lines.filter((item) => {
+						return item.product.id !== product.id || item.priceId === variant.price.id
 					})
-				: [...state.lines, updatedItem]
+				: state.lines
+			const lines = existingItem
+				? others.map((item) => {
+						return item.priceId === variant.price.id ? updatedItem : item
+					})
+				: [...others, updatedItem]
 
 			return withLines(state, lines)
 		}
@@ -132,8 +147,8 @@ export function useCart() {
 			updateCartItem: (priceId: string, updateType: UpdateType) => {
 				updateOptimisticCart({ type: 'UPDATE_ITEM', payload: { priceId, updateType } })
 			},
-			addCartItem: (product: Product) => {
-				updateOptimisticCart({ type: 'ADD_ITEM', payload: { product } })
+			addCartItem: (product: Product, variant: ProductVariant) => {
+				updateOptimisticCart({ type: 'ADD_ITEM', payload: { product, variant } })
 			},
 		}
 	}, [optimisticCart, updateOptimisticCart])

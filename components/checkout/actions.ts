@@ -101,10 +101,13 @@ export async function describeCheckoutLines(
 		const details: Record<string, { label: string; thumbnailUrl: string | null }> = {}
 
 		for (const product of products) {
-			if (priceIds.includes(product.price.id)) {
-				details[product.price.id] = {
-					label: product.title,
-					thumbnailUrl: product.featuredImage?.url ?? null,
+			for (const variant of product.variants) {
+				if (priceIds.includes(variant.price.id)) {
+					details[variant.price.id] = {
+						label:
+							product.variants.length > 1 ? `${product.title} - ${variant.title}` : product.title,
+						thumbnailUrl: variant.images[0]?.url ?? product.featuredImage?.url ?? null,
+					}
 				}
 			}
 		}

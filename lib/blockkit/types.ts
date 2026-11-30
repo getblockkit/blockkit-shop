@@ -21,17 +21,36 @@ export type ProductPrice = Money & {
 	intervalCount: number | null
 }
 
+/** How a product's variants relate to each other (the API's `ProductType`). */
+export type ProductType = 'STANDARD' | 'TIERED' | 'CUMULATIVE'
+
+/** One variant of a product, sold in the store's currency. */
+export type ProductVariant = {
+	/** ID. */
+	id: string
+	/** Name shown in the store, e.g. `Gold`. */
+	title: string
+	/** The variant's own thumbnails; empty when it has none and the product's apply. */
+	images: Image[]
+	price: ProductPrice
+}
+
 /** A product of the shop, as the storefront shows it. */
 export type Product = {
 	/** ID. */
 	id: string
 	/** URL slug, from the label. */
 	handle: string
+	/** `TIERED` and `CUMULATIVE` products are held one variant at a time, lowest variant first. */
+	type: ProductType
 	title: string
 	description: string
 	featuredImage: Image | null
 	images: Image[]
+	/** The first variant's price, what lists show. */
 	price: ProductPrice
+	/** The variants sold in the store's currency, lowest first; at least one. */
+	variants: ProductVariant[]
 	/** IDs of the collections the product is in. */
 	collectionIds: string[]
 	createdAt: string
@@ -53,8 +72,13 @@ export type Collection = {
 export type CartItem = {
 	priceId: string
 	quantity: number
+	/** The line's product type: a `TIERED` or `CUMULATIVE` line is one unit of one variant. */
+	productType: ProductType
+	/** Title of the variant the line is for, or null for a product with one variant. */
+	variantTitle: string | null
 	/** The line's total. */
 	cost: Money
+	/** The product, with the line's variant's image and price. */
 	product: Pick<Product, 'id' | 'handle' | 'title' | 'featuredImage' | 'price'>
 }
 

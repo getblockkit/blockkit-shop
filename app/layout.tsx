@@ -36,8 +36,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 					settings={{
 						apiUrl: config.apiUrl,
 						shopId: config.shopId,
-						mollieProfileId: config.mollieProfileId,
-						mollieTestmode: config.mollieTestmode,
 						checkoutSessionId,
 					}}
 				>

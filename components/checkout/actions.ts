@@ -84,9 +84,10 @@ export async function getPaymentStatus(
 			return { data: null }
 		}
 
-		const { id, ...rest } = transaction
+		const { id, paymentMethod, ...rest } = transaction
 
-		return { data: { transactionId: id, ...rest } as Payment }
+		// The payment method's name is the checkout's network for cards and wallets.
+		return { data: { transactionId: id, ...rest, network: paymentMethod } as Payment }
 	} catch (error) {
 		return { error: toErrorShape(error) }
 	}

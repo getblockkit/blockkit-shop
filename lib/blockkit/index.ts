@@ -69,8 +69,6 @@ export function blockkitConfig() {
 		clientSecret: process.env.BLOCKKIT_CLIENT_SECRET ?? '',
 		shopId: process.env.BLOCKKIT_SHOP_ID ?? '',
 		currency: process.env.BLOCKKIT_CURRENCY || 'EUR',
-		mollieProfileId: process.env.BLOCKKIT_MOLLIE_PROFILE_ID ?? '',
-		mollieTestmode: process.env.BLOCKKIT_MOLLIE_TESTMODE !== 'false',
 	}
 }
 
@@ -631,7 +629,7 @@ export async function getTransaction(id: string) {
 			status: string
 			amount: number
 			currency: string
-			network: string | null
+			paymentMethod: string | null
 		} | null
 	}>({ query: TRANSACTION_QUERY, variables: { id } })
 

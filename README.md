@@ -18,8 +18,6 @@ A storefront that sells a BlockKit shop's catalog and takes payment with `<block
 | `BLOCKKIT_CLIENT_SECRET`     | API credential secret. Server only; the browser never sees it    |
 | `BLOCKKIT_SHOP_ID`           | Shop to sell, sent as `X-BlockKit-Shop-Id`                       |
 | `BLOCKKIT_CURRENCY`          | Currency prices are shown in; products without one are hidden    |
-| `BLOCKKIT_MOLLIE_PROFILE_ID` | Mollie profile ID for the checkout                               |
-| `BLOCKKIT_MOLLIE_TESTMODE`   | `true` to use Mollie test mode                                   |
 
 The defaults point at the demo shop. Use your own credentials from the dashboard for another shop.
 

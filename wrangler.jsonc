@@ -19,7 +19,5 @@
 		"BLOCKKIT_CLIENT_ID": "api_credential_01m86ptpg0ckbzn3mas86jahy5",
 		"BLOCKKIT_SHOP_ID": "shop_01m86ptpg06ze7z167cd43pzxh",
 		"BLOCKKIT_CURRENCY": "EUR",
-		"BLOCKKIT_MOLLIE_PROFILE_ID": "",
-		"BLOCKKIT_MOLLIE_TESTMODE": "true"
 	}
 }

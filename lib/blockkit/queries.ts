@@ -85,7 +85,7 @@ export const TRANSACTION_QUERY = /* GraphQL */ `
 			status
 			amount
 			currency
-			network
+			paymentMethod
 		}
 	}
 `

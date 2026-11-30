@@ -30,8 +30,6 @@ export type CheckoutSettings = {
 	apiUrl: string
 	/** The shop's ID, for the player sign-in. */
 	shopId: string
-	mollieProfileId: string
-	mollieTestmode: boolean
 	/** The checkout session the cart was last sent to, to reopen it after a redirect. */
 	checkoutSessionId?: string
 }
@@ -109,7 +107,7 @@ export function CheckoutProvider({
 	const elementRef = useRef<BlockkitCheckout | null>(null)
 	/** A session asked for before the element loaded, opened once it has. */
 	const pendingRef = useRef<string | null>(null)
-	const { apiUrl, shopId, mollieProfileId, mollieTestmode } = settings
+	const { apiUrl, shopId } = settings
 	/** Only read when the element mounts; later sessions go through `openCheckout`. */
 	const initialSessionIdRef = useRef(settings.checkoutSessionId)
 
@@ -138,8 +136,6 @@ export function CheckoutProvider({
 			element.client = createStoreClient(module, apiUrl)
 			element.apiUrl = apiUrl
 			element.shopId = shopId
-			element.mollieProfileId = mollieProfileId
-			element.mollieTestmode = mollieTestmode
 			element.addEventListener(module.BlockkitEvent.PaymentSuccess, onSuccess)
 			applyScheme()
 			scheme.addEventListener('change', applyScheme)
@@ -169,7 +165,7 @@ export function CheckoutProvider({
 			element?.remove()
 			elementRef.current = null
 		}
-	}, [apiUrl, shopId, mollieProfileId, mollieTestmode, router])
+	}, [apiUrl, shopId, router])
 
 	const openCheckout = (id: string) => {
 		const element = elementRef.current

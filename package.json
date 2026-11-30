@@ -13,7 +13,7 @@
 		"typecheck": "tsc"
 	},
 	"dependencies": {
-		"@getblockkit/js-client": "^0.1.2",
+		"@getblockkit/js-client": "^0.2.0",
 		"@headlessui/react": "^2.2.10",
 		"@heroicons/react": "^2.2.0",
 		"@opennextjs/cloudflare": "~1.20.17",

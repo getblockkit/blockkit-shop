@@ -58,10 +58,10 @@ export const COLLECTIONS_QUERY = /* GraphQL */ `
 	}
 `
 
-/** Creates the checkout session the player pays in `<blockkit-checkout>`. Needs API credentials. */
-export const CREATE_CHECKOUT_SESSION_MUTATION = /* GraphQL */ `
-	mutation StorefrontCreateCheckoutSession($input: CreateCheckoutSessionInput!) {
-		createCheckoutSession(input: $input) {
+/** Creates the cart (a checkout session) the player pays in `<blockkit-checkout>`. Public: needs no API credentials. */
+export const CREATE_CART_MUTATION = /* GraphQL */ `
+	mutation StorefrontCreateCart($input: CreateCartInput!) {
+		createCart(input: $input) {
 			id
 		}
 	}

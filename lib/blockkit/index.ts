@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { CART_COOKIE, type SortFilterItem } from '@/lib/constants'
 import {
 	COLLECTIONS_QUERY,
-	CREATE_CHECKOUT_SESSION_MUTATION,
+	CREATE_CART_MUTATION,
 	CREATE_PAYMENT_MUTATION,
 	PRODUCTS_QUERY,
 	TRANSACTION_QUERY,
@@ -601,12 +601,13 @@ export async function createCheckoutSession(
 	lines: CartCookieLine[],
 	redirectUrl: string,
 ): Promise<string> {
-	const data = await blockkitFetch<{ createCheckoutSession: { id: string } }>({
-		query: CREATE_CHECKOUT_SESSION_MUTATION,
-		variables: { input: { lines, redirectUrl } },
+	const data = await blockkitFetch<{ createCart: { id: string } }>({
+		query: CREATE_CART_MUTATION,
+		variables: { input: { shopId: blockkitConfig().shopId, lines, redirectUrl } },
+		authenticated: false,
 	})
 
-	return data.createCheckoutSession.id
+	return data.createCart.id
 }
 
 /** Pays a checkout session with a card token from Mollie Components. */
